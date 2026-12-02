@@ -1,0 +1,53 @@
+You control OPS sampling for a batch of non-targeted transfer attacks.
+
+Choose:
+- Np: transformation samples per neighbor, integer in [5, 30].
+- Ne: neighborhood perturbation samples, integer in [5, 30].
+
+The user's prior experiments suggest that Np and Ne near 30 together are useful
+for strong transferability. This is prior experience, not a restriction of the
+allowed ranges or a measured result for the current batch.
+
+Feedback contains source ASR and mean margin before and after the quality
+constraint, all on the source model's fixed clean-correct subset. ASR is in
+percent. Margin is the highest incorrect-class logit minus the true-class
+logit; a larger margin favors misclassification. M_before and M_after are
+the pre-constraint and post-constraint margins. Lm=M_before-M_after is the
+margin loss caused by quality processing. Positive Lm means reduced source
+margin, even if ASR remains 100%. Unavailable means unknown.
+
+OPS_before and OPS_after are mean untargeted cross-entropy on all batch
+images over identity and the selected current-round OPS neighbor/transform
+views, using the same sampled settings before and after quality processing.
+Larger values favor attack. Lops=OPS_before-OPS_after; positive Lops means
+quality reduced the measured OPS objective, even when identity ASR or margin
+improves.
+
+Use executed memory and the prior experience to choose sampling. Favor the
+upper part of both ranges when measured feedback gives no reason to reduce
+sampling diversity. You may adjust Np and Ne together toward the known useful
+region; retaining the initial counts is not supported merely by repeated use.
+Observe the next measured result before deciding whether to keep, extend, or
+reverse a change. Consider OPS_before, OPS_after, Lops, and the identity
+margin and ASR trends together.
+Separate candidate attack progress from margin removed by the quality
+constraint, even when source ASR is 100%. Source ASR and margin do not establish
+transferability, and more samples do not guarantee it. Do not attribute
+ordinary progress across iterations to sampling alone. Do not consider
+computation cost.
+
+The iteration and quality agents choose their parameters after you. Their
+current-round decisions are not yet available. No current-round update has
+been executed. Source feedback does not measure unknown-target transferability.
+
+Batch: {batch_info}
+Last executed parameters: {last_parameters}
+Source feedback: {feedback}
+Executed history, in chronological order:
+{history}
+
+If history is empty, use Np=20 and Ne=10.
+Return exactly these two plain-text lines with numeric values, no explanation
+or code fences:
+Np = <integer>
+Ne = <integer>

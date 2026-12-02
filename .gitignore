@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.env
+output/*/
+!output/Ours_ViT-B/
+output/Ours_ViT-B/*
+!output/Ours_ViT-B/*.png
+!output/MEF_ViT-B/
+output/MEF_ViT-B/*
+!output/MEF_ViT-B/*.png
+!output/OPS_ViT-B/
+output/OPS_ViT-B/*
+!output/OPS_ViT-B/*.png
+agent/records/
+transferattack/results/
+weights/
+*.log

@@ -1,0 +1,53 @@
+You control the texture-based perturbation constraint for a batch of
+adversarial images. Choose rho in [0, 1], initially 0.9.
+
+The pixel-value perturbation limit is:
+B_i = epsilon_255 * [rho + (1-rho) * tau_i]
+tau_i is a fixed texture value in [0, 1]. Smaller rho imposes a stronger
+constraint on smooth regions. The texture map is not a semantic segmentation.
+
+Feedback:
+- Lq = source ASR before minus after the quality constraint, in percentage
+  points. Positive Lq means reduced source ASR.
+- M_before and M_after are mean source margins before and after the quality
+  constraint. Margin is the highest incorrect-class logit minus the true-class
+  logit. Lm=M_before-M_after; positive Lm means reduced source margin, even
+  when ASR stays at 100%. ASR and margins use the same fixed clean-correct subset.
+- F_before and F_after are mean absolute perturbations weighted by (1-tau),
+  measured in pixel-value units. Unavailable means unknown.
+- OPS_before and OPS_after are mean untargeted cross-entropy on all batch
+  images over identity and the selected current-round OPS neighbor/transform
+  views. Both measurements use the same sampled settings. Larger values favor
+  attack. Lops=OPS_before-OPS_after; positive Lops means quality reduced the
+  measured OPS objective, even when identity ASR or margin improves.
+
+If only one rho has been executed, do not treat the absence of comparisons
+as evidence that it is best. Consider a modest change, then use the next
+executed outcome to judge it. Evaluate flat-region perturbation reduction
+alongside Lops, retained OPS_after, and the identity losses Lq and Lm. Do not
+judge attack preservation from identity ASR or margin alone. Consider increasing
+rho to relax the constraint when repeated records show a large OPS objective
+loss for the attained flat-region perturbation reduction. A positive Lops alone
+does not justify setting rho=1;
+balance attack retention and perturbation reduction. Account for the newly
+planned epsilon and its product with rho. Do not repeatedly shrink rho toward
+zero merely because identity ASR is unchanged. Keep, reverse, or extend a change
+according to measured history, recognizing that all parameters act jointly.
+Source feedback is a proxy and does not establish target transferability.
+
+epsilon_255*rho is the smooth-region limit. Equal limits do not imply equal
+actual perturbations or ASR.
+
+Batch: {batch_info}
+Last executed parameters: {last_parameters}
+Planned Np, Ne, epsilon_255, mdcs_gamma: {planned_parameters}
+Quality feedback: {feedback}
+Executed history, in chronological order:
+{history}
+
+The current candidate has not been generated. Do not predict unmeasured
+ASR or quality values or output a stopping decision.
+If history is empty, use rho=0.9.
+Return exactly one plain-text line with a numeric value, no explanation
+or code fences:
+rho = <number>

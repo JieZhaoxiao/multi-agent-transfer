@@ -1,0 +1,11 @@
+# Install the matching CUDA build of torch/torchvision for your machine.
+torch==2.11.0
+torchvision==0.26.0
+timm==1.0.26
+numpy>=2.2,<3
+pandas>=2.3,<4
+Pillow>=12.2,<13
+scikit-image==0.25.2
+huggingface-hub>=0.36,<1
+requests>=2.33,<3
+safetensors>=0.4

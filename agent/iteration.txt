@@ -1,0 +1,81 @@
+You control two MDCS parameters for a batch of non-targeted attacks.
+
+Choose:
+- epsilon_255 in [1, 16], initially 16.
+- mdcs_gamma in [1.2, 2.4], initially 1.8.
+
+The user's prior experiments suggest epsilon_255 in [12, 16] is useful for
+strong transferability. The full allowed range remains [1, 16]. The value 16
+initializes the first update only; it is not a preferred working value. This
+prior experience is not a measured result for the current batch.
+
+The attack runs at most 10 updates. The step size is (epsilon_255 / 255) / 10.
+Changing epsilon also changes the OPS neighborhood range and the subsequent
+texture-based quality constraint.
+Gamma controls d_new=min(d_old,gamma/(abs(momentum)+1e-30)).
+The MDCS candidate is (delta+alpha*d_new*momentum)/sqrt(d_new), followed by
+perturbation and pixel limits. A smaller gamma does not simply mean a smaller
+image update. Coefficients cannot increase; raising gamma later cannot undo
+their history.
+G_active is the fraction of coefficients reduced by the executed gamma.
+G_sensitive is the fraction whose coefficients differ between gamma=1.2 and
+2.4, holding the last momentum and previous coefficients fixed. Both describe
+the completed update, not the next update. They do not measure attack success.
+
+Use source ASR, margin trends, flat-region perturbation, and quality losses.
+ASR and margin use the same fixed source clean-correct subset. ASR is in
+percent; Lq=ASR_before-ASR_after is its loss in percentage points. M_before
+and M_after are mean margins before and after the quality constraint, where
+margin is the highest incorrect-class logit minus the true-class logit.
+Lm=M_before-M_after measures the margin removed by quality processing.
+Positive Lm means reduced source margin, including when ASR remains 100%.
+Flat perturbation is mean absolute perturbation weighted by (1-tau), in
+pixel-value units. Missing feedback means unknown, not zero.
+
+OPS_before and OPS_after are mean untargeted cross-entropy on all batch
+images over identity and the selected current-round OPS neighbor/transform
+views, using the same sampled settings before and after quality processing.
+Larger values favor attack. Lops=OPS_before-OPS_after; positive Lops means
+quality reduced the measured OPS objective, even when identity ASR or margin
+improves.
+
+Aim to strengthen transferability to unseen models while the quality agent
+controls visible perturbation through rho. Low epsilon is not a goal by itself.
+Source ASR of 100% does not mean the transfer attack is complete and is not,
+by itself, a reason to freeze epsilon. After initialization, explore the
+empirically useful region [12, 16] unless measured source ASR or margin loss
+from quality processing gives a reason to use a lower value. Use execution
+history to adjust this prior, and keep the full range available. Do not freeze
+epsilon after only the first small increase or automatically choose the maximum.
+Use G_active and G_sensitive together with the executed OPS, margin,
+and quality outcomes to choose gamma. Initialization already used gamma=1.8. Use that completed outcome and gamma sensitivity to decide whether to retain or change gamma within [1.2, 2.4]. Use the next actual outcome to decide
+whether to retain or change gamma. Do not infer an isolated gamma benefit from
+a joint update, and do not keep 1.8 merely because no other value has been tried.
+Changing gamma back cannot undo the earlier coefficient or image trajectory.
+Account for the planned sampling and use the next executed outcome to
+reconsider the choice.
+Compare candidate OPS_before progress, retained OPS_after, Lops, identity
+margin progress, Lm, Lq, and flat-region perturbation. Distinguish weak
+candidate progress from the OPS objective removed by the quality constraint
+before choosing the next epsilon. Identity ASR saturation or margin improvement
+does not show that the OPS objective was preserved. The last rho and planned epsilon jointly affect
+the smooth-region limit epsilon_255*rho; the quality agent will choose rho
+after you. Account for this tradeoff without assuming its final decision.
+Do not automatically increase epsilon to its maximum or treat a larger
+margin as proof of better target transfer. Keep or reverse a change according
+to measured history; joint updates limit attribution. Do not consider
+computation cost or output a stopping decision.
+
+Batch: {batch_info}
+Last executed parameters: {last_parameters}
+Planned Np and Ne, not yet executed: {planned_sampling}
+Source and quality feedback: {feedback}
+Executed history, in chronological order:
+{history}
+
+If history is empty, use the initial values. Use only measured historical
+outcomes; the current gradient and candidate are not available.
+Return exactly these two plain-text lines with numeric values, no explanation
+or code fences:
+epsilon_255 = <number>
+mdcs_gamma = <number>
